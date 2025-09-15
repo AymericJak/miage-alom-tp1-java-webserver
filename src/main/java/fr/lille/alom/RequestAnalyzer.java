@@ -7,16 +7,19 @@ import java.io.LineNumberReader;
 /**
  * Parses the requested URL to extract parameters, then delegates the call to
  * another request handler (e.g. {@link FileRequestHandler})
- * 
  */
 public class RequestAnalyzer {
-	/** implicit contract: must not be null */
-	private FileRequestHandler rh = new FileRequestHandler();
+    /**
+     * implicit contract: must not be null
+     */
+    private final FileRequestHandler fileHandler = new FileRequestHandler();
 
-	/**
-	 * implicit contract: may be null protected by if (l != null) below
-	 */
-	private BasicLogger l = new BasicLogger();
+    private final ServletRequestHandler servletHandler = new ServletRequestHandler();
+
+    /**
+     * implicit contract: may be null protected by if (l != null) below
+     */
+    private BasicLogger l = new BasicLogger();
 
 	// The rest of the code does not change
 	public void handleRequest(Request r) throws IOException {
@@ -40,9 +43,17 @@ public class RequestAnalyzer {
 				throw new CanNotCompleteTheRequestException("Need \" HTTP/1.0\" or \" HTTP/1.1\" at the end of the request : "+rq);
 			}
 			// Removing TypeRequest, space and the first /
-			r.url = rq.substring(firstSpace+2, rq.indexOf(' ', firstSpace+1));
-			rh.handleRequest(r);
-		} else {
+            r.url = (rq.substring(firstSpace + 2, secondSpace).isEmpty()
+                    ? "index.html"
+                    : rq.substring(firstSpace + 2, secondSpace));
+
+            if (r.url.startsWith("servlet/")) {
+                r.url = r.url.substring("servlet/".length());
+                servletHandler.handleRequest(r);
+            } else {
+                fileHandler.handleRequest(r);
+            }
+        } else {
 			throw new CanNotCompleteTheRequestException("Invalid request : "+rq);
 		}
 	}
